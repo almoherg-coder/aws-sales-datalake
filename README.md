@@ -186,77 +186,9 @@ Why Delta Lake when the data is already in S3?
 
 Example: the Glue job `delta_time_travel_demo` shows Time Travel on the data.
 
----
 
-## ❓ Questions & Answers (Learning Notes)
-
-Questions I asked myself while adding Apache Airflow orchestration, with the answers I found.
-
-### Airflow & Orchestration
-
-**Why run Airflow locally in Docker instead of Amazon MWAA?**
-Cost. MWAA has a fixed hourly price even when idle. Running Airflow in Docker on my PC costs nothing, gives me full admin access, and I only pay for the Glue jobs it triggers.
-
-**Should the AI pipeline (Athena → Lambda → Bedrock) run inside Airflow?**
-No. Airflow runs *batch* pipelines on a schedule (keep the data fresh). The AI pipeline is a *serving* pipeline: it runs when a user asks a question and must answer in seconds. Airflow fills the Delta tables; the AI pipeline reads from them.
-
-**What does the DAG do?**
-`S3KeySensor` (wait for `raw/new_orders.csv`) → Glue MERGE job → Glue export job → copy file to `archive/` → delete it from `raw/`. The file is archived last, so if any step fails the file stays in `raw/` and is processed again on the next run.
-
-**Why `mode="reschedule"` and `soft_fail=True` on the sensor?**
-`reschedule` frees the worker slot between checks (important on a small local machine). `soft_fail` marks the run as *skipped* when no file arrives, so red in the UI always means a real failure.
-
-**What are "job arguments" and why did the Airflow version of the job need them?**
-The paths are no longer hard-coded; the job reads them with `getResolvedOptions`. Airflow sends them via `script_args`. When running the job manually from the Glue console, the same values must be set under *Job details → Job parameters*, otherwise the job fails with `the following arguments are required`.
-
-**Can the Airflow version of a Glue job be tested from the AWS console?**
-Yes, once the job parameters are set. Testing each job alone first separates code problems from Airflow/connection/permission problems.
-
-### Delta Lake & MERGE
-
-**Why is `parquet_to_delta_converter` not part of the daily DAG?**
-It is the *initial load*: it overwrites the Delta tables from `processed/`. Running it daily would wipe every new order added since. It runs once, outside the DAG.
-
-**Why MERGE instead of append?**
-MERGE makes the job *idempotent*: running it twice on the same file adds nothing the second time. This matters with Airflow, which retries tasks and allows manual re-runs.
-
-**Where is the primary key? How are duplicates prevented?**
-Delta Lake has no primary key or unique constraint (only `NOT NULL` and `CHECK`). Uniqueness is the pipeline's job: `dropDuplicates(key)` removes duplicates inside the new file, and the MERGE condition (`t.row_id = s.row_id`) prevents duplicates between the file and the table. Every write must go through the MERGE, never a plain append.
-
-**Why must `customers` and `products` be merged too, not only `sales`?**
-Otherwise a new customer or product exists in `sales` but not in its dimension table, and JOIN queries (including AI-generated ones) lose those rows or return NULLs. Dimensions are merged first, then facts.
-
-**Why did the log show "1 row inserted" on a re-run when nothing was added?**
-The count came from `history(1)`, which shows the *last commit*. A MERGE that changes nothing may not create a new version, so the log showed the previous run's metrics. The data itself was correct.
-
-**What happens if the same customer arrives with a different ID?**
-The MERGE only compares the key, so it becomes a second customer. This is *entity resolution*; it cannot be fixed blindly (two real people can share a name). Companies detect suspicious cases with data-quality checks or use Master Data Management (MDM). In this project I assume the incoming data is clean.
-
-**Do the Athena tables update automatically after a MERGE?**
-Yes, if they are registered as real Delta tables (`TBLPROPERTIES ('table_type'='DELTA')`). Athena then reads `_delta_log` and sees only the latest version. Tables registered as plain Parquet would read old file versions too and return duplicates.
-
-### Redshift & Export
-
-**Can Redshift read Delta Lake?**
-`COPY` cannot. Redshift Spectrum can query Delta through *symlink manifest files* (read-only, slower, and the manifest must be kept up to date).
-
-**The Delta folder already contains Parquet files. Why export to a separate Parquet staging folder?**
-The `delta/` folder holds the Parquet files of *every* version (that is how Time Travel works). Only `_delta_log` knows which files are live. Redshift `COPY` ignores the log, so it would load old, replaced and deleted rows. The export reads the table as Delta (live rows only) and writes a clean snapshot.
-
-**What is the difference between the export and TRUNCATE + COPY?**
-The export (Glue, on S3) converts Delta into plain Parquet Redshift understands. TRUNCATE + COPY (SQL inside Redshift) empties the Redshift table and loads the snapshot. Both are needed: without the export Redshift has nothing to read; without COPY the files never reach Redshift.
-
-**Why does the export write the whole table and not only the new rows?**
-It is a *full refresh*: `overwrite` replaces the previous snapshot with the complete table, so the staging folder always matches Delta exactly.
-
-**Why is TRUNCATE + COPY not in the DAG?**
-They run inside Redshift, and I stopped Redshift to save cost. The export stays in the DAG so the data is ready if Redshift comes back.
-
-**Is full refresh how real companies do it?**
-It is a valid pattern for small tables. Two production improvements: (1) *staging + swap* — load into `sales_new`, then rename, because TRUNCATE commits immediately and leaves the table empty until COPY finishes; (2) *incremental load* for large data — export only changes (Delta Change Data Feed) and `MERGE` them inside Redshift. Another option is to skip copying and query S3 directly with Redshift Spectrum (lakehouse).
-
-**Why use Spark for the export when the data is small?**
-Spark is the most mature engine for Delta Lake and keeps the pipeline scalable: if the data grows, only the number of Glue workers changes, not the code. Alternatives exist for small data (Athena `UNLOAD`, the `deltalake`/delta-rs Python library).
+👤 Author
+Georgios — Data Engineer
 
 ### Architecture
 
