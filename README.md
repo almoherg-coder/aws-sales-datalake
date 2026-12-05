@@ -104,7 +104,7 @@ delete_file_from_raw         remove the processed file from raw/
 ### How to run locally
 
 1. Start Airflow with the official `docker-compose.yaml`.
-2. Create the `aws_default` connection in the Airflow UI (Admin → Connections). Credentials are never stored in code or committed to Git.
+2. Create the `aws_default` connection in the Airflow UI (Admin → Connections).
 3. Put the DAG files in `dags/`.
 4. Upload a `new_orders.csv` to `s3://<bucket>/raw/` and trigger `sales_datalake_pipeline`.
 
