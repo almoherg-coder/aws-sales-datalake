@@ -148,10 +148,10 @@ Original dataset: [Kaggle Superstore Dataset](https://www.kaggle.com/datasets/vi
 
 ## 💡 Key Learnings
 
--Delta Lake requires Spark — Athena supports SELECT but not Time Travel
--Glue Crawlers don't support Delta format — tables must be registered via boto3
--Redshift cannot read Delta format directly — plain Parquet needed as intermediary
--Bedrock Nova Lite requires cross-region inference profile in eu-west-1
+- Delta Lake requires Spark — Athena supports SELECT but not Time Travel
+- Glue Crawlers don't support Delta format — tables must be registered via boto3
+- Redshift cannot read Delta format directly — plain Parquet needed as intermediary
+- Bedrock Nova Lite requires cross-region inference profile in eu-west-1
 - Airflow + Glue: `verbose=True` streams Glue logs into Airflow but requires CloudWatch Logs read permissions for the Airflow IAM user.
 
 ## 🔮 Future Improvements
