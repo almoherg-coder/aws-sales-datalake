@@ -148,14 +148,11 @@ Original dataset: [Kaggle Superstore Dataset](https://www.kaggle.com/datasets/vi
 
 ## 💡 Key Learnings
 
-- **Spark is the most mature engine for Delta Lake** (and keeps the pipeline scalable), but alternatives exist: Athena can read Delta, and the `deltalake` (delta-rs) Python library works without Spark for small data.
-- **Athena** supports `SELECT` on Delta but not Time Travel.
-- **Register Delta tables as real Delta** in Athena (`TBLPROPERTIES ('table_type'='DELTA')`), not as plain Parquet; otherwise old file versions are read and duplicates appear.
-- **Redshift `COPY` cannot load Delta directly** — a plain Parquet export is used as an intermediary. Redshift Spectrum can query Delta via symlink manifest files.
-- **Delta Lake has no primary key** — uniqueness is enforced by the pipeline (MERGE condition + `dropDuplicates`).
-- **Delta `history()` shows the last commit**, not necessarily the current run — a MERGE that changes nothing may not create a new version.
-- **Bedrock Nova Lite** requires a cross-region inference profile in eu-west-1.
-- **Airflow + Glue**: `verbose=True` streams Glue logs into Airflow but requires CloudWatch Logs read permissions for the Airflow IAM user.
+-Delta Lake requires Spark — Athena supports SELECT but not Time Travel
+-Glue Crawlers don't support Delta format — tables must be registered via boto3
+-Redshift cannot read Delta format directly — plain Parquet needed as intermediary
+-Bedrock Nova Lite requires cross-region inference profile in eu-west-1
+- Airflow + Glue: `verbose=True` streams Glue logs into Airflow but requires CloudWatch Logs read permissions for the Airflow IAM user.
 
 ## 🔮 Future Improvements
 
