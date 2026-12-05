@@ -42,7 +42,7 @@ Raw CSV (S3 raw/) ──▶ S3KeySensor ──▶ Glue MERGE ──▶ Glue Expo
 | Amazon Bedrock | AI SQL generation (Nova Lite) |
 | Amazon Redshift Serverless | Data Warehouse *(used, then paused for cost)* |
 | Amazon QuickSight | BI Dashboards |
-| **Apache Airflow (Docker)** | **Orchestration of the incremental pipeline** |
+| Apache Airflow (Docker) | Orchestration of the incremental pipeline|
 
 ## 📁 Project Structure
 
