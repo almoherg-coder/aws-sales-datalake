@@ -59,7 +59,7 @@ aws-smart-sales-datalake/
     │     ├── delta_to_parquet_export.py         # Delta → plain Parquet snapshot
     │     └── delta_time_travel_demo.py
     ├── lambda/
-    │     └── superstore_ai_query.py
+    │     └── superstore-ai-query.py
     ├── screenshots/
     └── sample-data/
           └── new_orders.csv
