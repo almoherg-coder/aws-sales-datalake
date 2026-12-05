@@ -22,7 +22,7 @@ Raw CSV (S3 raw/) ──▶ S3KeySensor ──▶ Glue MERGE ──▶ Glue Expo
                                           ▼               ▼
                               Delta Lake (S3 delta/)   Plain Parquet (S3 redshift-staging/)
                                           │               │
-                                          │               └──▶ Redshift (COPY) → QuickSight   [paused]
+                                          │               └──▶ Redshift (COPY) → QuickSight  
                                           ▼
                      Athena → Lambda → Bedrock AI (natural-language queries)
 ```
