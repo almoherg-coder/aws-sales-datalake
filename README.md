@@ -187,10 +187,7 @@ Why Delta Lake when the data is already in S3?
 Example: the Glue job `delta_time_travel_demo` shows Time Travel on the data.
 
 
-👤 Author
+## 👤 Author
 Georgios — Data Engineer
 
-### Architecture
 
-**How is this done professionally?**
-The *Medallion Architecture*: Bronze (`raw/`, files as received) → Silver (`delta/`, cleaned and merged) → Gold (business-ready aggregates). Plus data-quality checks before the MERGE, orchestration, and monitoring/alerts.
