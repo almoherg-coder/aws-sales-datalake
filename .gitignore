@@ -1,0 +1,22 @@
+# secrets
+*accessKeys*.csv
+*user-pass*
+.env
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# airflow
+airflow/logs/
+airflow/source_data/
+
+# local data
+Sample - Superstore.csv/
+
+# ETL pyspark I run it localy before I move the works to Glue
+ETL_pyspark/
+
+__pycache__/

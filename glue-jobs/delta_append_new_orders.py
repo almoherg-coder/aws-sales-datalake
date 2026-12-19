@@ -5,6 +5,7 @@ from pyspark.context import SparkContext
 from pyspark.sql.functions import col, udf
 from pyspark.sql.types import DateType, DoubleType, IntegerType
 from datetime import datetime
+from delta.tables import DeltaTable  #needed for MERGE
 
 # ============================================
 # SETUP
@@ -69,29 +70,36 @@ df_new = df_new.select(
     "sales", "quantity", "discount", "profit"
 )
 
-print(f"New rows to add: {df_new.count()}")
+# NEW: remove duplicates inside the new file itself
+df_new = df_new.dropDuplicates(["row_id"])
+
+print(f"New rows in file (after removing duplicates inside the file): {df_new.count()}")
 df_new.show()
 
 # ============================================
-# CHECK ROWS BEFORE APPEND
+# CHECK ROWS BEFORE MERGE
 # ============================================
 df_before = spark.read.format("delta").load(delta_sales_path)
-print(f"Rows BEFORE append: {df_before.count()}")
+rows_before = df_before.count()
+print(f"Rows BEFORE merge: {rows_before}")
 
 # ============================================
-# APPEND TO DELTA TABLE
+# MERGE INTO DELTA TABLE (replaces the old append)
 # ============================================
-print("Appending to Delta table...")
-df_new.write \
-    .format("delta") \
-    .mode("append") \
-    .save(delta_sales_path)
+print("Merging into Delta table...")
+delta_table = DeltaTable.forPath(spark, delta_sales_path)
+delta_table.alias("t").merge(
+    df_new.alias("s"),
+    "t.row_id = s.row_id"
+).whenNotMatchedInsertAll().execute()
 
 # ============================================
-# CHECK ROWS AFTER APPEND
+# CHECK ROWS AFTER MERGE
 # ============================================
 df_after = spark.read.format("delta").load(delta_sales_path)
-print(f"Rows AFTER append: {df_after.count()}")
+rows_after = df_after.count()
+print(f"Rows AFTER merge: {rows_after}")
+print(f"Rows actually added: {rows_after - rows_before}")
 
-print("New orders appended successfully! 🚀")
+print("Merge finished successfully!")
 job.commit()

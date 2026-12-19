@@ -42,7 +42,7 @@ for table in tables:
       .mode("overwrite") \
       .save(f"{delta_path}{table}/")
     
-    print(f"{table} converted successfully! ")
+    print(f"{table} converted successfully!")
 
 # ============================================
 # REGISTER TABLES IN GLUE CATALOG
@@ -101,6 +101,6 @@ for table in tables:
         }
     }
 )
-    print(f"{delta_table_name} registered successfully! ")
+    print(f"{delta_table_name} registered successfully!")
 
-print("All tables converted and registered! ")
+print("All tables converted and registered!")

@@ -93,5 +93,5 @@ for table_name, key in [
     print(f"Merging into {table_name} ...")
     merge_into(table_name, key)
 
-print("All merges finished successfully! 🚀")
+print("All merges finished successfully!")
 job.commit()
