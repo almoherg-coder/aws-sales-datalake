@@ -14,10 +14,14 @@ glueContext = GlueContext(sc)
 spark = glueContext.spark_session
 job = Job(glueContext)
 
-# ── CONFIG ────────────────────────────────────────────────────────
-BUCKET = "s3://sales-datalake-georgios"
-RAW    = f"{BUCKET}/raw/"
-OUT    = f"{BUCKET}/processed"
+# ── CONFIG (passed as job parameters, no hard-coded bucket) ───────
+# --raw_path            e.g. s3://bucket/raw/initial/
+# --processed_base_path e.g. s3://bucket/processed
+args = getResolvedOptions(sys.argv, ["JOB_NAME", "raw_path", "processed_base_path"])
+job.init(args["JOB_NAME"], args)
+
+RAW = args["raw_path"]
+OUT = args["processed_base_path"].rstrip("/")
 
 # ── UDF to parse any date format ──────────────────────────────────
 def parse_date(s):

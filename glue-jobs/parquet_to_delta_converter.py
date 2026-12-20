@@ -20,11 +20,18 @@ spark = glueContext.spark_session
 glue_client = boto3.client("glue", region_name="eu-west-1")
 
 # ============================================
-# PATHS & CONFIG
+# PATHS & CONFIG (passed as job parameters, no hard-coded bucket)
 # ============================================
-processed_path = "s3://sales-datalake-georgios/processed/"
-delta_path = "s3://sales-datalake-georgios/delta/"
-database_name = "superstore_db"
+# --processed_base_path e.g. s3://bucket/processed/
+# --delta_base_path     e.g. s3://bucket/delta/
+# --database_name       e.g. superstore_db_dev
+args = getResolvedOptions(
+    sys.argv,
+    ["JOB_NAME", "processed_base_path", "delta_base_path", "database_name"]
+)
+processed_path = args["processed_base_path"].rstrip("/") + "/"
+delta_path = args["delta_base_path"].rstrip("/") + "/"
+database_name = args["database_name"]
 tables = ["sales", "customers", "products"]
 
 # ============================================
