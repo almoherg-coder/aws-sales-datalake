@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from airflow import DAG
+from airflow.models import Variable
 from airflow.providers.amazon.aws.operators.glue import GlueJobOperator
 from airflow.providers.amazon.aws.operators.s3 import (
     S3CopyObjectOperator,
@@ -8,10 +9,15 @@ from airflow.providers.amazon.aws.operators.s3 import (
 )
 from airflow.providers.amazon.aws.sensors.s3 import S3KeySensor
 
-BUCKET = "sales-datalake-georgios"
+# Settings come from Airflow Variables (Admin -> Variables):
+#   env             -> dev or prod; Glue job names follow sales-datalake-<env>-...
+#   datalake_bucket -> the bucket Terraform built (terraform output datalake_bucket)
+# Paths and settings for the Glue jobs are stored on the jobs themselves
+# (default_arguments in Terraform), so no script_args are needed here.
+ENV = Variable.get("env", default_var="dev")
+PREFIX = f"sales-datalake-{ENV}"
+BUCKET = Variable.get("datalake_bucket")   # no default: fail loudly rather than use a wrong bucket
 NEW_ORDERS_KEY = "raw/new_orders.csv"
-DELTA_PATH = f"s3://{BUCKET}/delta/sales/"
-STAGING_PATH = f"s3://{BUCKET}/redshift-staging/sales/"
 
 default_args = {
     "aws_conn_id": "aws_default",
@@ -25,7 +31,7 @@ with DAG(
     schedule="@daily",
     catchup=False,
     default_args=default_args,
-    tags=["sales-datalake"],
+    tags=["sales-datalake", ENV],
 ) as dag:
 
     # 1) Wait for a new orders file in raw/
@@ -39,28 +45,18 @@ with DAG(
         soft_fail=True,           # no file today -> "skipped", not "failed"
     )
 
-    # 2) MERGE new orders into the Delta table (idempotent)
+    # 2) MERGE new orders into the Delta tables (customers, products, sales)
     merge_into_delta = GlueJobOperator(
         task_id="merge_new_orders_into_delta",
-        job_name="delta_append_new_orders_apache",  # the job with the MERGE code 
-        script_args={
-            "--new_orders_path": f"s3://{BUCKET}/{NEW_ORDERS_KEY}",
-            "--delta_base_path": f"s3://{BUCKET}/delta/",
-        },
+        job_name=f"{PREFIX}-merge-new-orders",
         wait_for_completion=True,
-        verbose=True,
     )
 
-    # 3) Export a plain-Parquet snapshot of Delta (ready for Redshift in the future)
+    # 3) Export a plain-Parquet snapshot of Delta to redshift-staging/
     export_delta_snapshot = GlueJobOperator(
         task_id="export_delta_to_parquet",
-        job_name="delta_to_parquet_export",
-        script_args={
-            "--delta_sales_path": DELTA_PATH,
-            "--staging_path": STAGING_PATH,
-        },
+        job_name=f"{PREFIX}-export-to-parquet",
         wait_for_completion=True,
-        verbose=True,
     )
 
     # 4) Archive the processed file so the sensor doesn't pick it up again
