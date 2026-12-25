@@ -1,16 +1,16 @@
 import json
+import os
 import boto3
 import time
 
 athena = boto3.client('athena', region_name='eu-west-1')
 bedrock = boto3.client('bedrock-runtime', region_name='eu-west-1')
 
-DATABASE = 'superstore_db'
-S3_OUTPUT = 's3://sales-datalake-georgios/athena-results/'
-
-#MODEL_ID = 'mistral.mistral-7b-instruct-v0:2'
-#MODEL_ID = 'amazon.titan-text-express-v1'
-MODEL_ID = 'eu.amazon.nova-lite-v1:0'
+# Settings come from the Lambda environment variables (set by Terraform),
+# so the same code works for dev and prod.
+DATABASE = os.environ['DATABASE']            # e.g. superstore_db_dev
+S3_OUTPUT = os.environ['ATHENA_OUTPUT']      # e.g. s3://<bucket>/athena-results/
+MODEL_ID = os.environ.get('MODEL_ID', 'eu.amazon.nova-lite-v1:0')
 
 SCHEMA = """
 delta_sales(order_date, customer_id, product_id, sales, quantity)
