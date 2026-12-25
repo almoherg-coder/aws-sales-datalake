@@ -9,3 +9,7 @@ output "datalake_bucket" {
 output "glue_database" {
   value = aws_glue_catalog_database.superstore.name
 }
+
+output "environment" {
+  value = local.env
+}
