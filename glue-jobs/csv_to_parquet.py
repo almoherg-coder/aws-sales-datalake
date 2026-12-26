@@ -40,7 +40,11 @@ parse_date_udf = udf(parse_date, DateType())
 df = spark.read \
     .option("header", "true") \
     .option("inferSchema", "true") \
+    .option("quote", '"') \
+    .option("escape", '"') \
     .csv(RAW)
+# escape='"': a quote inside a quoted field is written as "" (e.g. 12"" x 18"").
+# Without it Spark splits those rows wrongly and sales/profit become NULL.
 
 # ── Clean column names ────────────────────────────────────────────
 def clean_col(name):

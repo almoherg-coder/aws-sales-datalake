@@ -73,7 +73,13 @@ def merge_into(table_name, key):
 # READ NEW CSV (all columns as strings; types come from the target tables)
 # ============================================
 print(f"Reading {NEW_ORDERS_PATH} ...")
-df_raw = spark.read.option("header", "true").csv(NEW_ORDERS_PATH)
+df_raw = (
+    spark.read
+    .option("header", "true")
+    .option("quote", '"')
+    .option("escape", '"')   # handle "" inside quoted fields, same as csv_to_parquet
+    .csv(NEW_ORDERS_PATH)
+)
 df_raw = df_raw.toDF(*[clean_col(c) for c in df_raw.columns])
 
 df_raw = (
